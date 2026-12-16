@@ -22,3 +22,10 @@ The plan:
 
 The sell list starts from the fak.fun backend trade index (`snapshot/db-sells.json`), which can miss blocks:
 it still needs a full cross-check against chain events.
+
+## Single-sided sBTC entry (FAKFUN only)
+
+`contracts/reference/rock-single-faktory.clar` is the mainnet source of
+`SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.rock-single-faktory` (block 8,895,371, our newest single-sided
+contract): users deposit sBTC, the provider supplies the token side. `contracts/fakfun-single-faktory.clar`
+starts as an exact copy; every change for FAKFUN on faktory-pool-v3 shows as a diff against the reference.

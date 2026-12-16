@@ -36,19 +36,29 @@ async function everHolders(asset) {
   return { addrs: [...new Set(all)], supply: BigInt(page.total_supply) };
 }
 const cache = {};
+// Busy contracts (the drained pool) time out on Hiro: null = unknown, derived below as supply - everyone else.
 async function balancesAt(addr) {
-  if (!cache[addr]) cache[addr] = (await get(`${API}/extended/v1/address/${addr}/balances?until_block=${BLOCK}`)).fungible_tokens;
+  if (!(addr in cache)) {
+    try { cache[addr] = (await get(`${API}/extended/v1/address/${addr}/balances?until_block=${BLOCK}`)).fungible_tokens; }
+    catch { cache[addr] = null; }
+  }
   return cache[addr];
 }
 async function snapshotOf(asset) {
   const { addrs, supply } = await everHolders(asset);
-  const out = [];
+  const out = []; const unknown = [];
   for (let i = 0; i < addrs.length; i += 8) {
-    const part = await Promise.all(addrs.slice(i, i + 8).map(async (a) => [a, BigInt((await balancesAt(a))[asset]?.balance ?? "0")]));
-    for (const [a, b] of part) if (b > 0n) out.push({ who: a, bal: b });
+    const part = await Promise.all(addrs.slice(i, i + 8).map(async (a) => { const b = await balancesAt(a); return [a, b === null ? null : BigInt(b[asset]?.balance ?? "0")]; }));
+    for (const [a, b] of part) { if (b === null) unknown.push(a); else if (b > 0n) out.push({ who: a, bal: b }); }
     process.stderr.write(`\r${asset.split("::")[1]} ${Math.min(i + 8, addrs.length)}/${addrs.length}`);
   }
   process.stderr.write("\n");
+  if (unknown.length > 1) throw new Error(`more than one unreadable balance: ${unknown}`);
+  if (unknown.length === 1) {
+    const rest = supply - out.reduce((s, r) => s + r.bal, 0n);
+    console.log(`  ${unknown[0]} unreadable on Hiro, derived as supply - others = ${rest}`);
+    if (rest > 0n) out.push({ who: unknown[0], bal: rest, derived: true });
+  }
   return { list: out, sum: out.reduce((s, r) => s + r.bal, 0n), supply, everHolders: addrs.length };
 }
 
