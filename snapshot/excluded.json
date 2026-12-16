@@ -1,0 +1,32 @@
+[
+ {
+  "who": "SP2ZNGJ85ENDY6QRHQ5P2D4FXKGZWCKTB2T0Z55KS.sbtc-fakfun-amm-lp-v1",
+  "fakfun": "72591593145993703",
+  "reason": "FAKFUN pool (Charisma, drained) - LP holders credited instead"
+ },
+ {
+  "who": "SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.xyk-pool-fakfun-stx-v-1-1",
+  "fakfun": "1943743055661837",
+  "reason": "Bitflow FAKFUN/STX pool - LP holders credited instead"
+ },
+ {
+  "who": "SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E",
+  "fakfun": "413344855164403",
+  "reason": "white-hat bot A"
+ },
+ {
+  "who": "SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2",
+  "fakfun": "356277605744399",
+  "reason": "white-hat bot B"
+ },
+ {
+  "who": "SP1RZBPS3ACD89EJRQECDFZBG1TK092XY0QX8EJK",
+  "fakfun": "1608",
+  "reason": "hacker"
+ },
+ {
+  "who": "SPTW93WAB5AGTJRDDNGHXPWQAW1YT8XAD5SXZE6Q",
+  "fakfun": "594",
+  "reason": "hacker"
+ }
+]
