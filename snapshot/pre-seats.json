@@ -1,0 +1,82 @@
+{
+ "meta": {
+  "block": 9739962,
+  "burnBlock": 980462,
+  "distributionHeight": "894519",
+  "seatsTaken": "20",
+  "users": "10",
+  "unclaimedTotal": "1200000000000000"
+ },
+ "rows": [
+  {
+   "owner": "SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91",
+   "seats": "7",
+   "claimed": "7000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SP3MZYWF2JWWYSP5NEH9Z8Y46D3HZVY3CZD5RGVHD",
+   "seats": "5",
+   "claimed": "5000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SP1TA5M9PCE2C2YJMF0KW02X6RB22B829375P46F8",
+   "seats": "1",
+   "claimed": "600000000000000",
+   "claimable": "400000000000000",
+   "unclaimed": "400000000000000"
+  },
+  {
+   "owner": "SP2Z2CBMGWB9MQZAF5Z8X56KS69XRV3SJF4WKJ7J9",
+   "seats": "1",
+   "claimed": "1000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SPGYCP878RYFVT03ZT8TWGPKNYTSQB1578VVXHGE",
+   "seats": "1",
+   "claimed": "1000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SPP90JN2DSY4PHMKG613G3163A5VEQSN2KB2FAHP",
+   "seats": "1",
+   "claimed": "600000000000000",
+   "claimable": "400000000000000",
+   "unclaimed": "400000000000000"
+  },
+  {
+   "owner": "SP3TS3T9GSGFEDW7ZBJNFXMH6RY0AP7HNCQEE77DH",
+   "seats": "1",
+   "claimed": "1000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SP2RNHHQDTHGHPEVX83291K4AQZVGWEJ7WCQQDA9R",
+   "seats": "1",
+   "claimed": "600000000000000",
+   "claimable": "400000000000000",
+   "unclaimed": "400000000000000"
+  },
+  {
+   "owner": "SP1REGTTRBMCV355TCW4C5V2ZC8EVA9YV58P9HY9K",
+   "seats": "1",
+   "claimed": "1000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  },
+  {
+   "owner": "SP13HMWTDX1WCKXSD7V8TPTX165TXAAM01G9RSQJ3",
+   "seats": "1",
+   "claimed": "1000000000000000",
+   "claimable": "0",
+   "unclaimed": "0"
+  }
+ ]
+}

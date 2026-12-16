@@ -1,0 +1,41 @@
+[project]
+name = "fakfun-reissue"
+authors = []
+cache_dir = "./.cache"
+
+[[project.requirements]]
+contract_id = "SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.sip-010-trait-ft-standard"
+
+[[project.requirements]]
+contract_id = "SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token"
+
+[[project.requirements]]
+contract_id = "SP3XXMS38VTAWTVPE5682XSBFXPTH7XCPEBTX8AN2.faktory-trait-v1"
+
+[[project.requirements]]
+contract_id = "SP29CK9990DQGE9RGTT1VEQTTYH8KY4E3JE5XP4EC.aibtcdev-dao-traits-v1"
+
+[contracts.fakfun-faktory-v2]
+path = "contracts/fakfun-faktory-v2.clar"
+clarity_version = 7
+epoch = "latest"
+
+[contracts.fakfun-faktory-pool-v3]
+path = "contracts/fakfun-faktory-pool-v3.clar"
+clarity_version = 7
+epoch = "latest"
+
+[contracts.fakfun-single-faktory]
+path = "contracts/fakfun-single-faktory.clar"
+clarity_version = 7
+epoch = "latest"
+
+[contracts.jing-router-stub]
+path = "contracts/deps/jing-router-stub.clar"
+clarity_version = 7
+epoch = "latest"
+
+[contracts.fakfun-reentry-faktory]
+path = "contracts/deps/fakfun-reentry-faktory.check.clar"
+clarity_version = 7
+epoch = "latest"

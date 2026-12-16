@@ -1,5 +1,5 @@
 // FAKFUN reissue snapshot: every FAKFUN holder now (Hiro holders API), minus hackers,
-// pools and white-hat bots, plus LP holders credited with their share of each pool's FAKFUN.
+// the pools (white-hat bots keep theirs), plus LP holders credited with their share of each pool's FAKFUN.
 // Run: node scripts/snapshot.mjs -> snapshot/fakfun-holders.json, snapshot/excluded.json, snapshot/lp-credits.json
 import fs from "node:fs";
 
@@ -7,6 +7,8 @@ const API = process.env.STACKS_API || "https://api.hiro.so";
 const TOKEN = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.fakfun-faktory::FAKFUN"; // 8 decimals
 const CHARISMA = "SP2ZNGJ85ENDY6QRHQ5P2D4FXKGZWCKTB2T0Z55KS.sbtc-fakfun-amm-lp-v1";
 const BITFLOW = "SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.xyk-pool-fakfun-stx-v-1-1";
+const PRE = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.fakfun-pre-faktory"; // presale seats: unclaimed FAKFUN goes to the seat owners
+const B_FAKFUN = "SP22KATK6MJF40987KB2KSZQ6E027HQ0CPP73C9Y.b-fakfun-v1"; // small Charisma launchpad B/FAKFUN pool (2025-07)
 const BURN = "SP000000000000000000002Q6VF78";
 
 const HACKERS = [
@@ -20,13 +22,14 @@ const HACKERS = [
 export const EXCLUDED = {
   ...Object.fromEntries(HACKERS.map((h) => [h, "hacker"])),
   [CHARISMA]: "FAKFUN pool (Charisma, drained) - LP holders credited instead",
+  [B_FAKFUN]: "B/FAKFUN pool (Charisma launchpad) - LP holders credited instead",
+  [PRE]: "presale contract - unclaimed seats credited to their owners instead (scripts/pre-seats.mjs)",
+  "SP673Z4BPB4R73359K9HE55F2X91V5BJTN5SXZ5T.meta-peg-out-endpoint-v2-04": "XLink / ALEX bridge peg-out endpoint - not reissued",
   [BITFLOW]: "Bitflow FAKFUN/STX pool - LP holders credited instead",
-  SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E: "white-hat bot A",
-  SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2: "white-hat bot B",
-  SP2SD2W4AQF4G6AA8HH0WV5HAHRP2KY2P0ZZDDGWC: "white-hat bot C",
 };
-// LP holders NOT credited: burnt LP, the pools themselves, Bitflow's own address (decision pending, see README).
-const NO_LP_CREDIT = new Set([BURN, CHARISMA, BITFLOW, "SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR", ...HACKERS]);
+// LP holders NOT credited: Charisma LP sent to the burn address and the Charisma pool itself.
+// Bitflow: every LP holder is credited, and the pool's locked minimum liquidity goes to Bitflow's SM1793 multisig.
+const NO_LP_CREDIT = new Set([BURN, CHARISMA, BITFLOW, B_FAKFUN, ...HACKERS]);
 
 async function get(url) {
   for (let i = 0; i < 6; i++) {
@@ -53,14 +56,16 @@ const tipBefore = (await get(`${API}/v2/info`)).stacks_tip_height;
 const fak = await holders(TOKEN);
 const bal = Object.fromEntries(fak.list.map((r) => [r.who, r.bal]));
 const credits = {}; const lpReport = [];
-for (const [pool, lpAsset] of [[CHARISMA, `${CHARISMA}::sBTC-FAKFUN-LP`], [BITFLOW, `${BITFLOW}::pool-token`]]) {
+for (const [pool, lpAsset] of [[CHARISMA, `${CHARISMA}::sBTC-FAKFUN-LP`], [BITFLOW, `${BITFLOW}::pool-token`], [B_FAKFUN, `${B_FAKFUN}::B-FAKFUN`]]) {
   const lp = await holders(lpAsset);
   const poolFak = bal[pool] ?? 0n;
   for (const { who, bal: l } of lp.list) {
     const fakShare = (l * poolFak) / lp.supply;
-    const credited = !NO_LP_CREDIT.has(who);
-    lpReport.push({ pool, who, lp: l.toString(), lpSupply: lp.supply.toString(), fakfun: fakShare.toString(), credited });
-    if (credited) credits[who] = (credits[who] ?? 0n) + fakShare;
+    // Bitflow's minimum liquidity (LP locked in the pool contract itself) goes to Bitflow's SM1793 multisig
+    const to = who === BITFLOW && pool === BITFLOW ? BITFLOW.split(".")[0] : who;
+    const credited = !NO_LP_CREDIT.has(to);
+    lpReport.push({ pool, who, to, lp: l.toString(), lpSupply: lp.supply.toString(), fakfun: fakShare.toString(), credited });
+    if (credited) credits[to] = (credits[to] ?? 0n) + fakShare;
   }
 }
 const tipAfter = (await get(`${API}/v2/info`)).stacks_tip_height;
@@ -70,8 +75,15 @@ for (const { who, bal: b } of fak.list) {
   if (EXCLUDED[who]) { excluded.push({ who, fakfun: b.toString(), reason: EXCLUDED[who] }); continue; }
   out[who] = b;
 }
+// fakfun-pre-faktory only pays the old token: credit each seat owner its unclaimed FAKFUN instead
+const pre = JSON.parse(fs.readFileSync("snapshot/pre-seats.json"));
+const preUnclaimed = pre.rows.reduce((t, r) => t + BigInt(r.unclaimed), 0n);
+if (preUnclaimed !== (bal[PRE] ?? 0n)) throw new Error(`pre-seats.json unclaimed ${preUnclaimed} != pre contract balance ${bal[PRE]}: rerun scripts/pre-seats.mjs`);
+const preCredits = {};
+for (const r of pre.rows) if (BigInt(r.unclaimed) > 0n) preCredits[r.owner] = BigInt(r.unclaimed);
+for (const [who, c] of Object.entries(preCredits)) out[who] = (out[who] ?? 0n) + c;
 for (const [who, c] of Object.entries(credits)) out[who] = (out[who] ?? 0n) + c;
-const rows = Object.entries(out).map(([who, amount]) => ({ who, amount: amount.toString(), held: (bal[who] ?? 0n).toString(), lpCredit: (credits[who] ?? 0n).toString() }))
+const rows = Object.entries(out).map(([who, amount]) => ({ who, amount: amount.toString(), held: (bal[who] ?? 0n).toString(), lpCredit: (credits[who] ?? 0n).toString(), preCredit: (preCredits[who] ?? 0n).toString() }))
   .sort((a, b) => (BigInt(b.amount) > BigInt(a.amount) ? 1 : BigInt(b.amount) < BigInt(a.amount) ? -1 : a.who < b.who ? -1 : 1));
 const total = rows.reduce((s, r) => s + BigInt(r.amount), 0n);
 const meta = { token: TOKEN, tipBefore, tipAfter, holders: fak.list.length, eligible: rows.length, eligibleSum: total.toString(), supply: fak.supply.toString(), takenAt: new Date().toISOString() };

@@ -1,7 +1,7 @@
 [
  {
   "who": "SP2ZNGJ85ENDY6QRHQ5P2D4FXKGZWCKTB2T0Z55KS.sbtc-fakfun-amm-lp-v1",
-  "fakfun": "72591593145993703",
+  "fakfun": "72591593145991939",
   "reason": "FAKFUN pool (Charisma, drained) - LP holders credited instead"
  },
  {
@@ -10,14 +10,19 @@
   "reason": "Bitflow FAKFUN/STX pool - LP holders credited instead"
  },
  {
-  "who": "SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E",
-  "fakfun": "413344855164403",
-  "reason": "white-hat bot A"
+  "who": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.fakfun-pre-faktory",
+  "fakfun": "1200000000000000",
+  "reason": "presale contract - unclaimed seats credited to their owners instead (scripts/pre-seats.mjs)"
  },
  {
-  "who": "SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2",
-  "fakfun": "356277605744399",
-  "reason": "white-hat bot B"
+  "who": "SP673Z4BPB4R73359K9HE55F2X91V5BJTN5SXZ5T.meta-peg-out-endpoint-v2-04",
+  "fakfun": "88589174564436",
+  "reason": "XLink / ALEX bridge peg-out endpoint - not reissued"
+ },
+ {
+  "who": "SP22KATK6MJF40987KB2KSZQ6E027HQ0CPP73C9Y.b-fakfun-v1",
+  "fakfun": "883971962010",
+  "reason": "B/FAKFUN pool (Charisma launchpad) - LP holders credited instead"
  },
  {
   "who": "SP1RZBPS3ACD89EJRQECDFZBG1TK092XY0QX8EJK",
