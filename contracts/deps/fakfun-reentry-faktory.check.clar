@@ -7,17 +7,20 @@
 ;;    The white hats' recovered sats (net of their gas) are paid in with fund-rescue, also before the deadline.
 ;; 2. After the deadline, the owner swaps the STX into sBTC through the Jing router. Every sat now sits here,
 ;;    and the amount is final. This contract only ever holds sats (and STX until swapped), never FAKFUN.
-;; 3. The new FAKFUN token is deployed (1,000M): the snapshot holders, each seller who paid here (the FAKFUN
-;;    they sold), and the rest to the owner.
-;; 4. release-to-pool sends every sat to the owner, who seeds faktory-pool-v3 (initialize-pool only accepts its
-;;    deployer) with them and the FAKFUN that pairs with them at the pre-hack price (13,636,298 sats for
-;;    34,377,316,548,982,242 FAKFUN units, Charisma pool reserves at block 9,642,397; see fakfun-for-sats);
-;;    the pool sends that LP to the burn address. The FAKFUN left goes into fakfun-single-faktory.
+;; 3. The new FAKFUN token is deployed (1,000M), and in that one deploy: it mints the snapshot holders and each
+;;    seller who paid here (the FAKFUN they sold), calls release-to-pool (every sat goes straight to
+;;    fakfun-faktory-pool-v3), mints the pool the FAKFUN that pairs with those sats at the pre-hack price
+;;    (13,636,298 sats for 34,377,316,548,982,242 FAKFUN units, Charisma pool reserves at block 9,642,397; see
+;;    fakfun-for-sats) and opens it (its LP goes to the burn address), then mints the rest to fakfun-single-faktory
+;;    and opens it. Nobody holds the funds in between.
 ;; If nothing is released by REFUND_AFTER, everyone takes back what they paid, in sats (STX already swapped
 ;; is refunded as its share of the sats the swap returned, STX not swapped as STX).
 
 (define-constant OWNER tx-sender)
 (define-constant SBTC 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token)
+;; deployed after this contract: the token calls release-to-pool from its deploy, the sats go straight to the pool
+(define-constant TOKEN .fakfun-faktory-v2)
+(define-constant POOL .fakfun-faktory-pool-v3)
 
 
 (define-constant ENTRY_BLOCKS u0) ;; burn blocks, ~10 days
@@ -122,7 +125,7 @@
 ;; ---- 3/4. after the token is deployed: hand the pool's two sides to the owner ----
 
 (define-read-only (get-pool-sats)
-  (+ (var-get sats-paid) (var-get rescue-sats) (var-get swapped-sats))
+  (+ u100000 (var-get sats-paid) (var-get rescue-sats) (var-get swapped-sats))
 )
 
 ;; FAKFUN units that pair with `sats` at the pre-hack price
@@ -132,16 +135,18 @@
 
 (define-public (release-to-pool)
   (let ((sats (get-pool-sats)))
+    ;; only the new token, from its deploy (sent by the owner), which then initializes the pool with these sats
+    (asserts! (is-eq contract-caller TOKEN) ERR_UNAUTHORIZED)
     (asserts! (is-eq tx-sender OWNER) ERR_UNAUTHORIZED)
     (asserts! (>= burn-block-height DEADLINE) ERR_NOT_YET)
     (asserts! (< burn-block-height REFUND_AFTER) ERR_REFUNDS_OPEN)
     (asserts! (not (var-get released)) ERR_RELEASED)
     (asserts! (is-eq (var-get stx-swapped) (var-get stx-paid)) ERR_STX_LEFT)
     (var-set released true)
-    (and (> sats u0)
+    (and false
       (try! (as-contract? ((with-ft SBTC "sbtc-token" sats))
-        (try! (contract-call? SBTC transfer sats current-contract OWNER none)))))
-    (print { type: "release-to-pool", sats: sats, pool-fakfun: (fakfun-for-sats sats), to: OWNER,
+        (try! (contract-call? SBTC transfer sats current-contract POOL none)))))
+    (print { type: "release-to-pool", sats: sats, pool-fakfun: (fakfun-for-sats sats), to: POOL,
              sats-paid: (var-get sats-paid), rescue-sats: (var-get rescue-sats), swapped-sats: (var-get swapped-sats) })
     (ok sats)
   )

@@ -20,5 +20,8 @@ fs.writeFileSync("contracts/deps/fakfun-reentry-faktory.check.clar",
   ";; GENERATED for clarinet check only: the real contract is contracts/fakfun-reentry-faktory.clar\n" +
   src.replace("'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.swap-router-sbtc-stx-jing-v6-1", ".jing-router-stub")
     // simnet deploys the token right after this contract: a 0-block window lets the token's deploy run release-to-pool
-    .replace("(define-constant ENTRY_BLOCKS u1440)", "(define-constant ENTRY_BLOCKS u0)"));
+    .replace("(define-constant ENTRY_BLOCKS u1440)", "(define-constant ENTRY_BLOCKS u0)")
+    // nobody pays in simnet: pretend 100k sats (pool-v3's minimum seed is 10k) and skip the sBTC transfer
+    .replace("(+ (var-get sats-paid) (var-get rescue-sats) (var-get swapped-sats))", "(+ u100000 (var-get sats-paid) (var-get rescue-sats) (var-get swapped-sats))")
+    .replace("    (and (> sats u0)\n      (try! (as-contract?", "    (and false\n      (try! (as-contract?"));
 console.log(`${q.length} quotas, ${q.filter((x) => x.ustx !== "0").length} in STX, ${src.length} bytes`);

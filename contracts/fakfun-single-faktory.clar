@@ -1,10 +1,14 @@
 ;; fakfun-single-faktory: rock-single-faktory (contracts/reference) on faktory-pool-v3.
 ;; We supply the FAKFUN nobody bought back in the re-entry; anyone supplies sBTC.
 ;; Change from rock: on withdraw, 40% of the LP goes to the burn address (stays in the pool), not to the depositor.
-;; TODO before deploy: the new FAKFUN token and its faktory-pool-v3 instance
+;; FAKFUN reissue changes: deployed BEFORE the new token, which mints its FAKFUN here and calls initialize-pool from
+;; its own deploy. So this contract never names the token in a contract-call (it does not exist yet at deploy):
+;; every function that moves FAKFUN takes it as a trait and checks it is ROCK.
 (define-constant POOL .fakfun-faktory-pool-v3)
 (define-constant SBTC 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token)
 (define-constant ROCK .fakfun-faktory-v2)
+
+(use-trait ft-trait 'SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.sip-010-trait-ft-standard.sip-010-trait)
 (define-constant BURN 'SP000000000000000000002Q6VF78)
 
 (define-constant ERR_UNAUTHORIZED (err u403))
@@ -15,6 +19,7 @@
 (define-constant ERR_NO_DEPOSIT (err u408))
 (define-constant ERR_TOO_LATE (err u409))
 (define-constant ERR_CALC_AMOUNTS (err u410))
+(define-constant ERR_WRONG_TOKEN (err u411))
 
 (define-constant MIN_LP_AMOUNT u20)
 
@@ -35,11 +40,12 @@
 )
 
 (define-public (initialize-pool (token-amount uint))
+  ;; only the new token, from its deploy, right after minting `token-amount` FAKFUN here (nothing is pulled);
+  ;; the depositor is that deploy's sender: it gets what nobody matched after ENTRY_PERIOD
   (begin
+    (asserts! (is-eq contract-caller ROCK) ERR_UNAUTHORIZED)
     (asserts! (is-none (var-get depositor)) ERR_ALREADY_INITIALIZED)
     (asserts! (> token-amount u0) ERR_INSUFFICIENT_AMOUNT)
-
-    (try! (contract-call? ROCK transfer token-amount tx-sender current-contract none))
 
     (var-set depositor (some tx-sender))
     (var-set creation-block burn-block-height)
@@ -58,8 +64,9 @@
   )
 )
 
-(define-public (deposit-sbtc-for-lp (lp-amount uint))
+(define-public (deposit-sbtc-for-lp (token <ft-trait>) (lp-amount uint))
   (let (
+      (token-ok (asserts! (is-eq (contract-of token) ROCK) ERR_WRONG_TOKEN))
       (amounts (unwrap! (calculate-amounts-for-lp lp-amount) ERR_CALC_AMOUNTS))
       (sbtc-needed (get sbtc-needed amounts))
       (token-needed (get token-needed amounts))
@@ -69,7 +76,7 @@
           (with-ft SBTC "sbtc-token" sbtc-needed)
           (with-ft ROCK "FAKFUN" token-needed)
         )
-        (try! (contract-call? POOL add-liquidity ROCK lp-amount sbtc-needed token-needed))
+        (try! (contract-call? POOL add-liquidity token lp-amount sbtc-needed token-needed))
       )))
       (lp-tokens-received (get lp lp-result))
       (current-lp (default-to u0 (map-get? user-lp-tokens tx-sender)))
@@ -101,13 +108,14 @@
 
 ;; after the lock: 60% of the user's LP is removed and paid to them, 40% goes to the burn address,
 ;; so that liquidity stays in the pool for good (nothing goes back to Faktory)
-(define-private (do-withdraw (user principal))
+(define-private (do-withdraw (token <ft-trait>) (user principal))
   (let (
       (unlock-block (+ (var-get creation-block) LOCK_PERIOD))
       (user-lp (default-to u0 (map-get? user-lp-tokens user)))
       (out-lp (/ (* user-lp USER_BPS) u100))
       (burn-lp (- user-lp out-lp))
     )
+    (asserts! (is-eq (contract-of token) ROCK) ERR_WRONG_TOKEN)
     (asserts! (is-some (var-get depositor)) ERR_NOT_INITIALIZED)
     (asserts! (>= burn-block-height unlock-block) ERR_STILL_LOCKED)
     (asserts! (> user-lp u0) ERR_NO_DEPOSIT)
@@ -118,7 +126,7 @@
     (let (
         (remove-result (try! (as-contract? ((with-ft POOL "lp-sbtc-token" user-lp))
           (try! (contract-call? POOL transfer burn-lp current-contract BURN none))
-          (try! (contract-call? POOL remove-liquidity ROCK out-lp u0 u0))
+          (try! (contract-call? POOL remove-liquidity token out-lp u0 u0))
         )))
         (sbtc-received (get sbtc remove-result))
         (token-received (get token remove-result))
@@ -127,7 +135,7 @@
         (and (> sbtc-received u0)
           (try! (contract-call? SBTC transfer sbtc-received current-contract user none)))
         (and (> token-received u0)
-          (try! (contract-call? ROCK transfer token-received current-contract user none)))
+          (try! (contract-call? token transfer token-received current-contract user none)))
       ))
 
       (print {
@@ -147,22 +155,23 @@
   )
 )
 
-(define-public (withdraw-lp-tokens)
-  (do-withdraw tx-sender)
+(define-public (withdraw-lp-tokens (token <ft-trait>))
+  (do-withdraw token tx-sender)
 )
 
-(define-public (withdraw-lp-tokens-depositor (user principal))
+(define-public (withdraw-lp-tokens-depositor (token <ft-trait>) (user principal))
   (begin
     (asserts! (is-eq (some tx-sender) (var-get depositor)) ERR_UNAUTHORIZED)
-    (do-withdraw user)
+    (do-withdraw token user)
   )
 )
 
-(define-public (withdraw-remaining-token)
+(define-public (withdraw-remaining-token (token <ft-trait>))
   (let (
       (entry-end-block (+ (var-get creation-block) ENTRY_PERIOD))
       (depositor-principal (unwrap! (var-get depositor) ERR_NOT_INITIALIZED))
     )
+    (asserts! (is-eq (contract-of token) ROCK) ERR_WRONG_TOKEN)
     (asserts! (>= burn-block-height entry-end-block) ERR_STILL_LOCKED)
     (asserts! (is-eq tx-sender depositor-principal) ERR_UNAUTHORIZED)
 
@@ -170,7 +179,7 @@
       (and
         (> remaining-token u0)
         (try! (as-contract? ((with-ft ROCK "FAKFUN" remaining-token))
-          (try! (contract-call? ROCK transfer remaining-token current-contract
+          (try! (contract-call? token transfer remaining-token current-contract
             depositor-principal none
           ))
         ))

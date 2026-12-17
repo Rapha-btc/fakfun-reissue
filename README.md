@@ -20,6 +20,10 @@ The plan (new FAKFUN: same name, symbol, decimals and 1,000M supply, all minted 
    3 months; then 60% of the LP to the depositor, 40% burnt (stays in the pool), unlike rock where 40% went back
    to the provider.
 
+> **TODO (Rapha): review `contracts/fakfun-single-faktory.clar` by hand.** It is rock-single-faktory (written for
+> the old pools) ported to faktory-pool-v3 and opened by the token's deploy; only `tests/single-sided.test.ts`
+> (simnet: deposit, lock, 60/40 withdraw, leftover back) covers it so far.
+
 ## The accounting (how to check it)
 
 Everything below is reproducible from chain data with the scripts in this repo. Units: FAKFUN has 8 decimals,
@@ -172,6 +176,7 @@ stays in the pool for good.
 
 ```sh
 npm i
+npx vitest run                     # simnet: token deploy opens the pool + single-sided; single-sided deposit/lock/withdraw
 node scripts/pre-seats.mjs         # unclaimed presale seats
 node scripts/snapshot.mjs          # holders + LP and presale credits at the current tip
 node scripts/resolve-sells.mjs     # sellers after the drain, from chain
