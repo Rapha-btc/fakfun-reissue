@@ -16,6 +16,8 @@
 (define-constant FAKTORY_FEE u1000)
 (define-constant MIN_SEED u10000) ;; 10k sats: a tiny pool makes every rounding count
 (define-constant FAKTORY_ADDRESS 'SMH8FRN30ERW1SX26NJTJCKTDR3H27NRJ6W75WQE)
+;; FAKFUN reissue: the only caller of initialize-pool (deployed after this pool)
+(define-constant REISSUE_TOKEN .fakfun-faktory-v2)
 
 (define-fungible-token lp-sbtc-token)
 (define-data-var lp-name (string-ascii 32) "")
@@ -338,46 +340,26 @@
 )
 
 (define-public (initialize-pool
-    (token <ft-trait>)
-    (asset (string-ascii 128))
     (seed uint)
-    (extra-token uint)
-    (name (string-ascii 32))
-    (symbol (string-ascii 32))
+    (token-amount uint)
   )
+  ;; FAKFUN reissue (ad hoc for this instance): only the new token calls this, from its own deploy. Before the call,
+  ;; fakfun-reentry-faktory has sent the pool its `seed` sats and the token has minted it `token-amount` FAKFUN, so
+  ;; nothing is pulled here and the token is never called back (it is still deploying: CircularReference).
+  ;; All the opening LP goes to SAINT, so this liquidity stays in the pool for good.
   (begin
-    (asserts! (is-eq contract-caller DEPLOYER) ERR_UNAUTHORIZED)
-
+    (asserts! (is-eq contract-caller REISSUE_TOKEN) ERR_UNAUTHORIZED)
     (asserts! (not (var-get pool-opened)) ERR_UNAUTHORIZED)
-    (asserts! (not (is-eq (contract-of token) SBTC)) ERR_WRONG_TOKEN)
-    ;; "*" is a with-ft wildcard: the pool must name exactly one asset
-    (asserts! (not (is-eq asset "*")) ERR_WRONG_TOKEN)
     (asserts! (>= seed MIN_SEED) ERR_ZERO_DEPOSIT)
+    (asserts! (> token-amount u0) ERR_ZERO_DEPOSIT)
     (var-set pool-opened true)
-    (var-set token-contract (contract-of token))
-    (var-set token-asset asset)
-    (var-set lp-name name)
-    (var-set lp-symbol symbol)
-    (try! (add-liquidity token seed seed seed))
-
-    (try! (ft-transfer? lp-sbtc-token seed tx-sender SAINT))
-    (if (> extra-token u0)
-      (try! (restrict-assets? contract-caller
-        ((with-ft (contract-of token) asset extra-token))
-        (try! (contract-call? token transfer extra-token contract-caller current-contract
-          none
-        ))
-      ))
-      true
-    )
-
-    ;; Clarity cannot read a token's asset name, so prove `asset` is right: send
-    ;; 1 unit out under with-ft. A wrong name aborts init instead of bricking
-    ;; buy and remove-liquidity later (bounty mxlb8jqz).
-    (try! (as-contract? ((with-ft (contract-of token) asset u1))
-      (try! (contract-call? token transfer u1 current-contract FAKTORY_ADDRESS none))
-    ))
-    (var-set reserve-token (- (+ (var-get reserve-token) extra-token) u1))
+    (var-set token-contract REISSUE_TOKEN)
+    (var-set token-asset "FAKFUN")
+    (var-set lp-name "sBTC-FAKFUN LP")
+    (var-set lp-symbol "sBTC-FAKFUN")
+    (var-set reserve-sbtc seed)
+    (var-set reserve-token token-amount)
+    (try! (ft-mint? lp-sbtc-token seed SAINT))
     (map-set approved-callers
       'SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.fakfun-core-v3 true
     )
@@ -385,10 +367,10 @@
       type: "initialize-pool",
       sender: tx-sender,
       sbtc-contract: SBTC,
-      token-contract: (contract-of token),
-      token-asset: asset,
+      token-contract: REISSUE_TOKEN,
+      token-asset: "FAKFUN",
       seed: seed,
-      extra-token: extra-token,
+      extra-token: (- token-amount seed),
       lp-locked: seed,
       reserves: (get-reserves-quote),
       pool-contract: current-contract,
