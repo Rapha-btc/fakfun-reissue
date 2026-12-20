@@ -105,11 +105,6 @@ plan:
       path: contracts/deps/fakfun-reentry-faktory.check.clar
       clarity-version: 7
     - transaction-type: emulated-contract-publish
-      contract-name: fakfun-single-faktory
-      emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
-      path: contracts/fakfun-single-faktory.clar
-      clarity-version: 7
-    - transaction-type: emulated-contract-publish
       contract-name: fakfun-faktory-v2
       emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
       path: contracts/fakfun-faktory-v2.clar

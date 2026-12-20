@@ -12,18 +12,14 @@ The plan (new FAKFUN: same name, symbol, decimals and 1,000M supply, all minted 
    holds sats; nothing is minted yet. If the rest never happens, everyone is
    refunded in sats.
 2. **Token deploy** (1,000M), three mints: **holders** 1:1 (hackers and pools excluded, LP holders and presale seat
-   owners credited, white-hat bots excluded; 256 holders, 271.18M), **re-entry**: each seller who paid gets the FAKFUN they sold
+   owners credited, white-hat bots excluded; 256 holders, 271.74M), **re-entry**: each seller who paid gets the FAKFUN they sold
    (only known after the deadline), and **the rest** to the owner.
 3. **Pool v3**: the owner takes every sat from the re-entry contract (`release-to-pool`) and seeds the faktory-pool-v3
    FAKFUN pool with them and the FAKFUN that pairs with them at the **pre-hack price** (below); the LP goes to the
    burn address.
-4. **Single-sided** (`fakfun-single-faktory`, rock direction): the FAKFUN left goes in; anyone supplies sBTC, locked
-   3 months; then 60% of the LP to the depositor, 40% burnt (stays in the pool), unlike rock where 40% went back
-   to the provider.
-
-> **TODO (Rapha): review `contracts/fakfun-single-faktory.clar` by hand.** It is rock-single-faktory (written for
-> the old pools) ported to faktory-pool-v3 and opened by the token's deploy; only `tests/single-sided.test.ts`
-> (simnet: deposit, lock, 60/40 withdraw, leftover back) covers it so far.
+4. **The rest**: any FAKFUN left after the pool (0 if all 27 sellers re-enter) is minted to the deployer
+   (chavita.btc), who may seed a single-sided contract with it later. Single-sided is not part of this relaunch
+   (`contracts/later/`, kept for reference).
 
 ## The accounting (how to check it)
 
@@ -38,7 +34,7 @@ even if they moved or sold it since.
 | Address | Old FAKFUN | Decision | Why |
 |---|---|---|---|
 | Every other holder (wallets, `SP2ZNGJ…` Charisma's deployer wallet included) | their balance | reissued 1:1 | same rule for everyone |
-| White-hat bots white-hat.id, white-hat.btc, white-hat-3.btc | 7.70M | nothing; 0.40M to chavita.btc | they held 0 before the drain and bought cheaply after it; the 0.40M was chavita.btc's own pre-drain FAKFUN (`scripts/gen-token.mjs`) |
+| White-hat bots white-hat.id, white-hat.btc, white-hat-3.btc | 7.70M | nothing; 0.40M + 0.56M to chavita.btc | they held 0 before the drain and bought cheaply after it; the 0.40M was chavita.btc's own pre-drain FAKFUN, and the 0.56M is the 22,133 sats it paid for the bots' FAKFUN, at the pre-hack price (`scripts/gen-token.mjs`) |
 | 11 hackers (`HACKERS` in `scripts/snapshot.mjs`, as in the post-mortem); 2 still hold dust | 2,202 units | nothing, not even dust | they drained the pool |
 | Charisma pool `SP2ZNGJ…sbtc-fakfun-amm-lp-v1` (drained) | 725.92M | not minted to the pool; its LP holders are credited their share | we no longer mint to Charisma contracts: the old pool only trades the old token, so tokens minted to it would be stuck |
 | ↳ its LP sent to the burn address `SP000000000000000000002Q6VF78` (99.3% of the LP) | 720.63M | credited to nobody | burnt LP belongs to nobody; this is the room that funds the re-entry reserve and the pool seed |
@@ -123,21 +119,24 @@ owns `fakfun-reentry-faktory` and deploys `fakfun-faktory-pool-v3`. In that one 
 
 | Step | FAKFUN units | Known |
 |---|---|---|
-| mints **toHolders** (§1 + §2, white-hat bots excluded), then asserts the supply equals this total | 27,118,400,154,649,367 (271.18M) | now (final, block 9,739,963) |
+| mints **toHolders** (§1 + §2, white-hat bots excluded), then asserts the supply equals this total | 27,174,197,787,348,404 (271.74M) | now (final, block 9,739,963) |
 | reads `get-quota` for each of the 27 sellers and mints **toReentry** to those marked paid; asserts it equals the re-entry contract's `fakfun-bought` | 0 to 574.65M | after the deadline |
 | calls `release-to-pool`: every sat in the re-entry contract goes straight to the pool; **toPoolv3** = `fakfun-for-sats(poolSats)`, never more than what is left | pre-hack price | after the swap |
 | mints **the rest** to the deployer, asserts supply = 1,000M | 1,000M − the above | at deploy |
 
 The deployer then seeds faktory-pool-v3 with `poolSats` and `toPoolv3` FAKFUN (its LP goes to the burn address)
-and puts `toSingleSided` (the rest minus `toPoolv3`) into `fakfun-single-faktory`. All these numbers are in the
+and mints `toDeployer` (the rest minus `toPoolv3`) to the deployer. All these numbers are in the
 deploy `print`. The token has no mint function: nothing else can ever be minted. What is not reissued (the
 Charisma pool's FAKFUN owned by its burnt LP, the bridge's 0.886M and the hackers' dust) and what nobody buys back
-ends up in the pool and the single-sided contract.
+ends up in the pool or with the deployer.
 
-**First come, first served.** Each seller who pays back takes their FAKFUN and, through their sats, the FAKFUN those sats
-pair with in the pool: all 27 together would need about 1,091M. So `reenter` refuses (`u412`) a seller who no longer fits
-under the 1,000M with the holders, the sellers already in, and the full white-hat rescue. The pool then always opens at
-exactly the pre-hack price. If the largest sellers come first, 22 of the 27 get in.
+**Opening price: every seller fits.** Each seller who pays back takes their FAKFUN and, through their sats, the FAKFUN
+those sats pair with in the pool. At the pre-hack price all 27 plus the white hats' 2,383,172 sats would need about 6M
+more FAKFUN than the 1,000M holds, so the pool opens slightly higher: **0.040608 sat per FAKFUN instead of 0.039667
+(+2.4%)**, the price at which all 27 sellers' sats + the full rescue (9,440,168 sats) pair with exactly what is left
+(232.47M). `scripts/gen-reentry.mjs` sets it (`OPEN_SATS : OPEN_FAKFUN`); every seller can re-enter, and if all do,
+nothing is left over for the deployer (accepted). `reenter` still refuses (`u412`) a
+seller who would not fit, as a safety net.
 
 ### 5. Pool seed (sBTC side)
 
@@ -186,7 +185,7 @@ stays in the pool for good.
 
 ```sh
 npm i
-npx vitest run                     # simnet: token deploy opens the pool + single-sided; single-sided deposit/lock/withdraw
+npx vitest run                     # simnet: re-entry, fund-rescue, token deploy opens the pool at the opening price
 node scripts/pre-seats.mjs         # unclaimed presale seats
 node scripts/snapshot.mjs          # holders + LP and presale credits at the current tip (to check only: do not commit, the snapshot is final)
 node scripts/resolve-sells.mjs     # sellers after the drain, from chain
@@ -222,9 +221,9 @@ The page: https://fak.fun/m/fakfun-reissue. Post-mortem: https://fak.fun/post-mo
 The sell list starts from the fak.fun backend trade index (`snapshot/db-sells.json`), which can miss blocks:
 it still needs a full cross-check against chain events.
 
-## Single-sided sBTC entry (FAKFUN only)
+## Single-sided (later, not in this relaunch)
 
-`contracts/reference/rock-single-faktory.clar` is the mainnet source of
-`SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.rock-single-faktory` (block 8,895,371, our newest single-sided
-contract): users deposit sBTC, the provider supplies the token side. `contracts/fakfun-single-faktory.clar`
-starts as an exact copy; every change for FAKFUN on faktory-pool-v3 shows as a diff against the reference.
+`contracts/later/fakfun-single-faktory.clar` is `rock-single-faktory` (`contracts/reference/rock-single-faktory.clar`,
+mainnet `SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.rock-single-faktory`) ported to faktory-pool-v3, with a caller
+price limit (`max-sbtc`) and no FAKFUN cheaper than the opening price. It is not deployed with the token: if worth it,
+chavita.btc seeds one later with the FAKFUN left over.

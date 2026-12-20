@@ -1,3 +1,6 @@
+;; NOT part of this relaunch (not in Clarinet.toml): the token deploy mints the FAKFUN left over to the deployer
+;; (chavita.btc), who may seed a single-sided contract like this one later. Kept for reference; needs rework first
+;; (it expected the token to open it).
 ;; fakfun-single-faktory: rock-single-faktory (contracts/reference) on faktory-pool-v3.
 ;; We supply the FAKFUN nobody bought back in the re-entry; anyone supplies sBTC.
 ;; Change from rock: on withdraw, 40% of the LP goes to the burn address (stays in the pool), not to the depositor.
@@ -20,6 +23,8 @@
 (define-constant ERR_TOO_LATE (err u409))
 (define-constant ERR_CALC_AMOUNTS (err u410))
 (define-constant ERR_WRONG_TOKEN (err u411))
+(define-constant ERR_PRICE (err u412))
+
 
 (define-constant MIN_LP_AMOUNT u20)
 
@@ -64,12 +69,16 @@
   )
 )
 
-(define-public (deposit-sbtc-for-lp (token <ft-trait>) (lp-amount uint))
+;; max-sbtc: the most sats the caller accepts to pay, so a price moved just before the deposit cannot charge more
+(define-public (deposit-sbtc-for-lp (token <ft-trait>) (lp-amount uint) (max-sbtc uint))
   (let (
       (token-ok (asserts! (is-eq (contract-of token) ROCK) ERR_WRONG_TOKEN))
       (amounts (unwrap! (calculate-amounts-for-lp lp-amount) ERR_CALC_AMOUNTS))
       (sbtc-needed (get sbtc-needed amounts))
       (token-needed (get token-needed amounts))
+      (price-ok (asserts! (<= sbtc-needed max-sbtc) ERR_PRICE))
+      ;; and the FAKFUN side never comes cheaper than the pool's opening price (a price pushed down cannot drain it)
+      (floor-ok (asserts! (<= token-needed (+ (contract-call? .fakfun-reentry-faktory fakfun-for-sats sbtc-needed) u1)) ERR_PRICE)) ;; +1: the quote rounds up
       (deposit (try! (contract-call? SBTC transfer sbtc-needed tx-sender current-contract none)))
       (lp-result (try! (as-contract?
         (

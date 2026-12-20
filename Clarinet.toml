@@ -25,11 +25,6 @@ path = "contracts/fakfun-faktory-pool-v3.clar"
 clarity_version = 7
 epoch = "latest"
 
-[contracts.fakfun-single-faktory]
-path = "contracts/fakfun-single-faktory.clar"
-clarity_version = 7
-epoch = "latest"
-
 [contracts.fakfun-reentry-faktory]
 path = "contracts/deps/fakfun-reentry-faktory.check.clar"
 clarity_version = 7

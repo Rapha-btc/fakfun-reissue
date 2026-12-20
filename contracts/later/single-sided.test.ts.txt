@@ -42,7 +42,10 @@ describe("fakfun-single-faktory on the reissue pool", () => {
 
     // act: alice adds 10,000 LP worth (10% of the pool) single-sided
     const aliceSbtc0 = sbtc(alice);
-    const dep = simnet.callPublicFn(single, "deposit-sbtc-for-lp", [token, Cl.uint(10000)], alice);
+    // refused if it would cost more sats than the caller accepts
+    const tooLow = simnet.callPublicFn(single, "deposit-sbtc-for-lp", [token, Cl.uint(10000), Cl.uint(9999)], alice);
+    expect(tooLow.result).toBeErr(Cl.uint(412));
+    const dep = simnet.callPublicFn(single, "deposit-sbtc-for-lp", [token, Cl.uint(10000), Cl.uint(10000)], alice);
     expect(dep.result).toBeOk(Cl.uint(10000));
     const r1 = reserves();
     expect(r1.sbtc).toBe(110000n);
