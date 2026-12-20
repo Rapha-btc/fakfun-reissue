@@ -18,14 +18,15 @@ first reporter.
 
 | 7 | Single-sided `deposit-sbtc-for-lp` had no price bound (spot quote passed as its own max) | `mxqtgbit` | Single-sided is out of this relaunch: the token mints the FAKFUN left over to the deployer (chavita.btc), who may seed a single-sided contract later. The kept copy (`contracts/later/`) has a `max-sbtc` limit and never gives FAKFUN cheaper than the opening price. Every other single-sided report (FCFS, forced withdraw, repeatable withdraw-remaining, 60/40 rounding) no longer applies to this relaunch. |
 
-## Open (next, one at a time)
+| 8 | FAKFUN minted to contracts that may not move the new token (`SP28MP1HQDJWQAFSQJN2HBAXBVP7H7THD1W2NYZVK.game-wager-v1` 34,207.69, `SP29D6YMDNAKN1P045T6Z817RTE1AC0JAA99WAX2B.bob-bonus-faktory` 15,589, `SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.bob-bonus-faktory` 466) | `mxqto0gq`, `mxqtq7qs` | Minted to each contract's deployer instead (`SP28MP1HQDJWQAFSQJN2HBAXBVP7H7THD1W2NYZVK`, `SP29D6YMDNAKN1P045T6Z817RTE1AC0JAA99WAX2B`, chavita.btc), whether or not the contract could move it (`scripts/gen-token.mjs` TO_DEPLOYER). |
 
-| Issue | First reported |
-|---|---|
-| Pool seed under `MIN_SEED` (10,000 sats) blocks the deploy | `mxqtfz6q` |
-| To check: ~50k FAKFUN minted to contracts that cannot move it (game-wager-v1, bob-bonus-faktory) | `mxqto0gq`, `mxqtq7qs` |
+## Open
+
+None.
 
 ## Not valid
+- `mxqtfz6q` (pool seed under `MIN_SEED`, 10,000 sats, blocks the deploy): accepted risk. The white hats fund their
+  2,383,172 sats with `fund-rescue` before the deadline, far above 10,000; we trust them to.
 - `mxrgx7hn` (`SMAQBT70FCQQQZ56DJW0YKDY5SXPSN1KD8DJ8WPP` keeps the 2,655,142 sats it took out as LP before selling):
   those sats were its own; the quota prices only the FAKFUN it sold. LPs who left early also left less to drain.
 

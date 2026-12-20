@@ -20,6 +20,21 @@ for (const r of snap.rows) if (BOTS_ZERO.includes(r.who)) { r.amount = "0"; r.he
 if (snap.rows.some((r) => r.who === CHAVITA)) throw new Error("chavita.btc already has a holder line");
 snap.rows.push({ who: CHAVITA, amount: (40000000000000n + 55797632699037n).toString(), held: "0", lpCredit: "0", preCredit: "0" });
 snap.rows.sort((a, b) => (BigInt(b.amount) > BigInt(a.amount) ? 1 : BigInt(b.amount) < BigInt(a.amount) ? -1 : a.who < b.who ? -1 : 1));
+// FAKFUN held by these contracts goes to their deployer (their root) instead: simpler than checking whether each
+// contract could move a new token. game-wager-v1's deployer holds it for that contract's players.
+const TO_DEPLOYER = {
+  "SP28MP1HQDJWQAFSQJN2HBAXBVP7H7THD1W2NYZVK.game-wager-v1": "SP28MP1HQDJWQAFSQJN2HBAXBVP7H7THD1W2NYZVK",
+  "SP29D6YMDNAKN1P045T6Z817RTE1AC0JAA99WAX2B.bob-bonus-faktory": "SP29D6YMDNAKN1P045T6Z817RTE1AC0JAA99WAX2B",
+  "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22.bob-bonus-faktory": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22",
+};
+for (const [c, to] of Object.entries(TO_DEPLOYER)) {
+  const from = snap.rows.find((r) => r.who === c); if (!from) continue;
+  let dest = snap.rows.find((r) => r.who === to);
+  if (!dest) snap.rows.push((dest = { who: to, amount: "0", held: "0", lpCredit: "0", preCredit: "0" }));
+  dest.amount = (BigInt(dest.amount) + BigInt(from.amount)).toString();
+  from.amount = "0";
+}
+snap.rows.sort((a, b) => (BigInt(b.amount) > BigInt(a.amount) ? 1 : BigInt(b.amount) < BigInt(a.amount) ? -1 : a.who < b.who ? -1 : 1));
 const holders = snap.rows.filter((r) => BigInt(r.amount) > 0n);
 const holdersTotal = holders.reduce((s, r) => s + BigInt(r.amount), 0n);
 
