@@ -30,11 +30,6 @@ path = "contracts/fakfun-single-faktory.clar"
 clarity_version = 7
 epoch = "latest"
 
-[contracts.jing-router-stub]
-path = "contracts/deps/jing-router-stub.clar"
-clarity_version = 7
-epoch = "latest"
-
 [contracts.fakfun-reentry-faktory]
 path = "contracts/deps/fakfun-reentry-faktory.check.clar"
 clarity_version = 7

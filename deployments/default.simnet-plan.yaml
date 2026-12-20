@@ -100,11 +100,6 @@ plan:
       path: contracts/fakfun-faktory-pool-v3.clar
       clarity-version: 7
     - transaction-type: emulated-contract-publish
-      contract-name: jing-router-stub
-      emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
-      path: contracts/deps/jing-router-stub.clar
-      clarity-version: 7
-    - transaction-type: emulated-contract-publish
       contract-name: fakfun-reentry-faktory
       emulated-sender: ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
       path: contracts/deps/fakfun-reentry-faktory.check.clar

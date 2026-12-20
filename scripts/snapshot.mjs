@@ -1,4 +1,5 @@
-// FAKFUN reissue snapshot: every FAKFUN holder now (Hiro holders API), minus hackers,
+// The committed output (block 9,739,963) is FINAL: a rerun reads the current tip, do not commit it.
+// FAKFUN reissue snapshot: every FAKFUN holder at the tip when run (Hiro holders API), minus hackers,
 // the pools (white-hat bots keep theirs), plus LP holders credited with their share of each pool's FAKFUN.
 // Run: node scripts/snapshot.mjs -> snapshot/fakfun-holders.json, snapshot/excluded.json, snapshot/lp-credits.json
 import fs from "node:fs";
