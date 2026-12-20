@@ -14,7 +14,8 @@ for (const x of q) if (x.sats === "0") throw new Error(`no price for ${x.who}`);
 const total = q.reduce((t, x) => t + BigInt(x.fakfun), 0n);
 const src = fs.readFileSync("contracts/fakfun-reentry-faktory.template.clar", "utf8")
   .replace("__SELLERS__", String(q.length))
-  .replace("__HOLDERS_TOTAL__", JSON.parse(fs.readFileSync("snapshot/fakfun-holders.json")).meta.eligibleSum)
+  // toHolders as the generated token mints it (run gen-token.mjs first)
+  .replace("__HOLDERS_TOTAL__", fs.readFileSync("contracts/fakfun-faktory-v2.clar", "utf8").match(/\(is-eq \(ft-get-supply FAKFUN\) u(\d+)\) \(err u500\)/)[1])
   .replace("__FAKFUN_TOTAL__", total.toString())
   .replace("__QUOTAS__", q.map((x) => `  { who: '${x.who}, fakfun: u${x.fakfun}, sats: u${x.sats} }${x.ustx !== "0" ? ` ;; ${x.ustx} uSTX at ${SATS_PER_STX}` : ""}`).join("\n"));
 fs.writeFileSync("contracts/fakfun-reentry-faktory.clar", src);

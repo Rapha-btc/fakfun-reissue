@@ -41,7 +41,7 @@
 ;; the 1,000M must hold the holders, every seller who paid AND the FAKFUN that pairs with all the sats at the
 ;; pre-hack price, so the pool opens at exactly that price: reenter refuses a seller who no longer fits.
 (define-constant MAX u100000000000000000)
-(define-constant HOLDERS u27848022615559933) ;; toHolders of the token (final snapshot)
+(define-constant HOLDERS u27118400154649367) ;; toHolders of the token (final snapshot)
 
 (define-constant ERR_UNAUTHORIZED (err u401))
 (define-constant ERR_NOT_ON_LIST (err u402))
@@ -187,11 +187,11 @@
   }
 )
 
-;; ---- quotas: 27 sellers after the drain (block 9,642,398), 57464814856315253 FAKFUN units ----
+;; ---- quotas: 27 sellers after the drain (block 9,642,398), 49578590011656249 FAKFUN units ----
 (map load (list
   { who: 'SMAQBT70FCQQQZ56DJW0YKDY5SXPSN1KD8DJ8WPP, fakfun: u15561050703068300, sats: u4056030 }
-  { who: 'SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91, fakfun: u12529409046762316, sats: u671150 }
   { who: 'SMH8FRN30ERW1SX26NJTJCKTDR3H27NRJ6W75WQE, fakfun: u7175194183755055, sats: u463144 }
+  { who: 'SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91, fakfun: u4643184202103312, sats: u651150 }
   { who: 'SP1WX1MF8NY3AFNR2Y8XKDZW6HDC6KMKMPRC2W67B, fakfun: u3863820389000000, sats: u477483 }
   { who: 'SP3Q7W8W5FGFJGGWEKVW4PQ8MYTR3EMYQRJFN2RRC, fakfun: u3485075003027688, sats: u154895 } ;; 401284381 uSTX at 386
   { who: 'SP2T3S0F0XY7YSWS6YANK0YXGT7BE2D9EBT1MYM2F, fakfun: u2870489676131900, sats: u153485 }

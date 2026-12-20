@@ -9,18 +9,6 @@
   ]
  },
  {
-  "who": "SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91",
-  "fakfun": "12529409046762316",
-  "sbtc": "671150",
-  "stx": "12000",
-  "txs": [
-   "0xfbd6e437c0b09840c566165fbee776b45ed35b0d860ab2d5d6f2dc9bd1843c96",
-   "0x52f19acb9aca70affe449661e1b0c6357a7c55120662b4dd9a44de71a2d50da6",
-   "0x64ac5fa465fd4c3da4522be5f3e2dd00c39f0be3427a52c2c9c3cbabde2814ea",
-   "0xb9e633a59c7868cf2ff22c5ab5c7347f5405e76fecc9eed34acce31d11591661"
-  ]
- },
- {
   "who": "SMH8FRN30ERW1SX26NJTJCKTDR3H27NRJ6W75WQE",
   "fakfun": "7175194183755055",
   "sbtc": "463144",
@@ -28,6 +16,21 @@
   "txs": [
    "0x198402efa0bfba1fe8e414a56b12030fddcaf050b774f1c97a6c9f89dec14ea2",
    "0x9f51dfbd24fa96d580a5343a2defdaef5544098a22e7109d2c7b4496c8b0e658"
+  ]
+ },
+ {
+  "who": "SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91",
+  "fakfun": "4643184202103312",
+  "sbtc": "651150",
+  "stx": "12000",
+  "txs": [
+   "0xfbd6e437c0b09840c566165fbee776b45ed35b0d860ab2d5d6f2dc9bd1843c96",
+   "0x52f19acb9aca70affe449661e1b0c6357a7c55120662b4dd9a44de71a2d50da6",
+   "0x64ac5fa465fd4c3da4522be5f3e2dd00c39f0be3427a52c2c9c3cbabde2814ea",
+   "0xb9e633a59c7868cf2ff22c5ab5c7347f5405e76fecc9eed34acce31d11591661"
+  ],
+  "buys": [
+   "0x9ff2829ec12f2449b2fe090858f0da84c328049f7918edb6d7b7f18d103ef40f"
   ]
  },
  {

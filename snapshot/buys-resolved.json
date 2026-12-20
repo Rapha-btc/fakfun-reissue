@@ -1,0 +1,29 @@
+[
+ {
+  "tx": "0x9ff2829ec12f2449b2fe090858f0da84c328049f7918edb6d7b7f18d103ef40f",
+  "block": 9710831,
+  "buyer": "SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91",
+  "fn": "buy-with-sbtc",
+  "fakfunBought": "7886224844659004",
+  "sbtcPaid": "20000",
+  "stxPaid": "0"
+ },
+ {
+  "tx": "0xb198a2401026bfc26fd4c890127b6864a52544f45a939baa4132c74deab8449a",
+  "block": 9658270,
+  "buyer": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22",
+  "fn": "buy-with-sbtc",
+  "fakfunBought": "343344854237061",
+  "sbtcPaid": "8006",
+  "stxPaid": "0"
+ },
+ {
+  "tx": "0x078bbf82faee6640d3a1c261bd71bd4332f7e4a8d1a678396dd5f0e56c033120",
+  "block": 9651045,
+  "buyer": "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22",
+  "fn": "buy-with-stx",
+  "fakfunBought": "141871753588922",
+  "sbtcPaid": "0",
+  "stxPaid": "36600000"
+ }
+]

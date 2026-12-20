@@ -8,6 +8,15 @@ const HACKERS = new Set(["SP100P8RJVYPQNKA5D67VDC7WV5CFE11Z19Q1ZA8T","SP3T69E8BS
 const BOTS = new Set(["SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E","SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2","SP2SD2W4AQF4G6AA8HH0WV5HAHRP2KY2P0ZZDDGWC"]);
 
 const snap = JSON.parse(fs.readFileSync("snapshot/fakfun-holders.json"));
+// white-hat bots get nothing: they held 0 before the drain and what they hold was bought cheaply after it, except
+// 0.40M chavita.btc (SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22) sent white-hat.id at block 9,650,742 from its own
+// pre-drain FAKFUN: reissued to chavita.btc instead. See README-audit-bounty-mxqt7wic.md.
+const BOTS_ZERO = ["SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E", "SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2", "SP2SD2W4AQF4G6AA8HH0WV5HAHRP2KY2P0ZZDDGWC"];
+const CHAVITA = "SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22";
+for (const r of snap.rows) if (BOTS_ZERO.includes(r.who)) { r.amount = "0"; r.held = "0"; }
+if (snap.rows.some((r) => r.who === CHAVITA)) throw new Error("chavita.btc already has a holder line");
+snap.rows.push({ who: CHAVITA, amount: "40000000000000", held: "0", lpCredit: "0", preCredit: "0" });
+snap.rows.sort((a, b) => (BigInt(b.amount) > BigInt(a.amount) ? 1 : BigInt(b.amount) < BigInt(a.amount) ? -1 : a.who < b.who ? -1 : 1));
 const holders = snap.rows.filter((r) => BigInt(r.amount) > 0n);
 const holdersTotal = holders.reduce((s, r) => s + BigInt(r.amount), 0n);
 
@@ -17,8 +26,21 @@ for (const x of JSON.parse(fs.readFileSync("snapshot/sells-resolved.json"))) {
   const b = (by[x.seller] ??= { fakfun: 0n, sbtc: 0n, stx: 0n, txs: [] });
   b.fakfun += BigInt(x.fakfunSold); b.sbtc += BigInt(x.sbtcIn); b.stx += BigInt(x.stxIn); b.txs.push(x.tx);
 }
+// net out paid buys after the drain (scripts/resolve-buys.mjs), but only against the same wallet's LATER sells: FAKFUN
+// bought then sold earns no quota (rafico.btc), while a sell before a buy stays (chavita.btc sold 0.60M at block
+// 9,650,751, then bought for the white-hat bots). Only up to what was sold after the buy; its price pro rata.
+const sells = JSON.parse(fs.readFileSync("snapshot/sells-resolved.json"));
+for (const x of JSON.parse(fs.readFileSync("snapshot/buys-resolved.json"))) {
+  const b = by[x.buyer]; if (!b) continue;
+  const soldAfter = sells.filter((s) => s.seller === x.buyer && s.block > x.block).reduce((t, s) => t + BigInt(s.fakfunSold), 0n);
+  const bought = BigInt(x.fakfunBought);
+  const net = soldAfter < bought ? soldAfter : bought;
+  if (net === 0n) continue;
+  b.fakfun -= net; b.sbtc -= (BigInt(x.sbtcPaid) * net) / bought; b.stx -= (BigInt(x.stxPaid) * net) / bought;
+  b.buys = [...(b.buys ?? []), x.tx];
+}
 const reentry = Object.entries(by).filter(([, b]) => b.fakfun > 0n)
-  .map(([who, b]) => ({ who, fakfun: b.fakfun.toString(), sbtc: (b.sbtc > 0n ? b.sbtc : 0n).toString(), stx: (b.stx > 10000n ? b.stx : 0n).toString(), txs: b.txs }))
+  .map(([who, b]) => ({ who, fakfun: b.fakfun.toString(), sbtc: (b.sbtc > 0n ? b.sbtc : 0n).toString(), stx: (b.stx > 10000n ? b.stx : 0n).toString(), txs: b.txs, ...(b.buys ? { buys: b.buys } : {}) }))
   .sort((a, b) => (BigInt(b.fakfun) > BigInt(a.fakfun) ? 1 : -1));
 const reentryTotal = reentry.reduce((s, r) => s + BigInt(r.fakfun), 0n);
 

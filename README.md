@@ -12,7 +12,7 @@ The plan (new FAKFUN: same name, symbol, decimals and 1,000M supply, all minted 
    holds sats; nothing is minted yet. If the rest never happens, everyone is
    refunded in sats.
 2. **Token deploy** (1,000M), three mints: **holders** 1:1 (hackers and pools excluded, LP holders and presale seat
-   owners credited; 257 holders, 278.48M), **re-entry**: each seller who paid gets the FAKFUN they sold
+   owners credited, white-hat bots excluded; 256 holders, 271.18M), **re-entry**: each seller who paid gets the FAKFUN they sold
    (only known after the deadline), and **the rest** to the owner.
 3. **Pool v3**: the owner takes every sat from the re-entry contract (`release-to-pool`) and seeds the faktory-pool-v3
    FAKFUN pool with them and the FAKFUN that pairs with them at the **pre-hack price** (below); the LP goes to the
@@ -37,7 +37,8 @@ even if they moved or sold it since.
 
 | Address | Old FAKFUN | Decision | Why |
 |---|---|---|---|
-| Every other holder (wallets, white-hat bots, `SP2ZNGJ…` Charisma's deployer wallet included) | their balance | reissued 1:1 | same rule for everyone |
+| Every other holder (wallets, `SP2ZNGJ…` Charisma's deployer wallet included) | their balance | reissued 1:1 | same rule for everyone |
+| White-hat bots white-hat.id, white-hat.btc, white-hat-3.btc | 7.70M | nothing; 0.40M to chavita.btc | they held 0 before the drain and bought cheaply after it; the 0.40M was chavita.btc's own pre-drain FAKFUN (`scripts/gen-token.mjs`) |
 | 11 hackers (`HACKERS` in `scripts/snapshot.mjs`, as in the post-mortem); 2 still hold dust | 2,202 units | nothing, not even dust | they drained the pool |
 | Charisma pool `SP2ZNGJ…sbtc-fakfun-amm-lp-v1` (drained) | 725.92M | not minted to the pool; its LP holders are credited their share | we no longer mint to Charisma contracts: the old pool only trades the old token, so tokens minted to it would be stuck |
 | ↳ its LP sent to the burn address `SP000000000000000000002Q6VF78` (99.3% of the LP) | 720.63M | credited to nobody | burnt LP belongs to nobody; this is the room that funds the re-entry reserve and the pool seed |
@@ -122,7 +123,7 @@ owns `fakfun-reentry-faktory` and deploys `fakfun-faktory-pool-v3`. In that one 
 
 | Step | FAKFUN units | Known |
 |---|---|---|
-| mints **toHolders** (§1 + §2), then asserts the supply equals this total | 27,848,022,615,559,933 (278.48M) | now (final, block 9,739,963) |
+| mints **toHolders** (§1 + §2, white-hat bots excluded), then asserts the supply equals this total | 27,118,400,154,649,367 (271.18M) | now (final, block 9,739,963) |
 | reads `get-quota` for each of the 27 sellers and mints **toReentry** to those marked paid; asserts it equals the re-entry contract's `fakfun-bought` | 0 to 574.65M | after the deadline |
 | calls `release-to-pool`: every sat in the re-entry contract goes straight to the pool; **toPoolv3** = `fakfun-for-sats(poolSats)`, never more than what is left | pre-hack price | after the swap |
 | mints **the rest** to the deployer, asserts supply = 1,000M | 1,000M − the above | at deploy |
@@ -136,7 +137,7 @@ ends up in the pool and the single-sided contract.
 **First come, first served.** Each seller who pays back takes their FAKFUN and, through their sats, the FAKFUN those sats
 pair with in the pool: all 27 together would need about 1,091M. So `reenter` refuses (`u412`) a seller who no longer fits
 under the 1,000M with the holders, the sellers already in, and the full white-hat rescue. The pool then always opens at
-exactly the pre-hack price. If the largest sellers come first, 12 of the 27 get in.
+exactly the pre-hack price. If the largest sellers come first, 22 of the 27 get in.
 
 ### 5. Pool seed (sBTC side)
 

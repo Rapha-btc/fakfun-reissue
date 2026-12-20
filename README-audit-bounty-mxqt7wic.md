@@ -9,21 +9,24 @@ first reporter.
 | # | Issue | First reported | Decision / fix |
 |---|---|---|---|
 | 1 | The holder snapshot was to be retaken right before deploy, after the re-entry, while the drained Charisma pool still trades (725M FAKFUN for ~163k sats): ~50,000 sats buy ~170M old FAKFUN, reissued 1:1 | `mxr0tklk` (SP51PHZA8…) | Snapshot is **final at block 9,739,963** (README, `scripts/snapshot.mjs`, reissue page). FAKFUN bought after it gets nothing. Contracts already used it. |
-| 2 | Token deploy fails when enough sellers buy back: holders 278.48M + sellers up to 574.65M + the FAKFUN pairing their sats at the pre-hack price exceed 1,000M (the 9 largest sellers with the rescue are enough) | `mxqtd2d0` (Iskander) | `reenter` refuses a seller (`u412`) once holders + sellers in + `fakfun-for-sats(sats paid + RESCUE_MAX)` would pass 1,000M: first come, first served, and the pool always opens at exactly the pre-hack price. 12 of 27 fit if the largest come first. |
+| 2 | Token deploy fails when enough sellers buy back: holders 278.48M + sellers up to 574.65M + the FAKFUN pairing their sats at the pre-hack price exceed 1,000M (the 9 largest sellers with the rescue are enough) | `mxqtd2d0` (Iskander) | `reenter` refuses a seller (`u412`) once holders + sellers in + `fakfun-for-sats(sats paid + RESCUE_MAX)` would pass 1,000M: first come, first served, and the pool always opens at exactly the pre-hack price. 22 of the 27 fit if the largest come first. |
 | 3 | `fund-rescue` open to anyone and refundable: a stranger can push the deploy over 1,000M for free | `mxqtd2d0` (Iskander) | Only the 3 white-hat wallets (white-hat.id, white-hat.btc, white-hat-3.btc), at most 2,383,172 sats in total (`RESCUE_MAX`, post-mortem). |
-| — | STX payers: Jing router dust blocking release, router-reported `out` trusted, gross `with-stx` limit, refund division by zero, swap timing | `mxqxkzwu`, `mxqtl6tf`, `mxr0tklk`, `mxqtgbit`, `mxrck9c4`, `mxv68k6x` | Gone: re-entry is **sats only**. The 3 STX sellers pay their STX at 386 sats per STX (Kraken 2026-12-16, the B vote's rate; fixed in the quota). No swap, no router, no STX refunds. |
+| — | STX payers: Jing router dust blocking release, router-reported `out` trusted, gross `with-stx` limit, refund division by zero, swap timing | `mxqxkzwu`, `mxqtl6tf`, `mxr0tklk`, `mxqtgbit`, `mxrck9c4`, `mxv68k6x` | Gone: re-entry is **sats only**. The 3 STX sellers pay their STX at 386 sats per STX (Kraken 2026-12-16, the B vote's rate; fixed in the quota). No swap, no router, no STX refunds. Why: simpler, and one currency for every seller. At 410 sats per STX (2026-12-20) the 3 pay about 6% less than their STX is worth today: accepted. |
+
+| 5 | rafico.btc (`SP1JAG6TV2XRYFGJN7CAAN6Z3CEW2YMZWMHJAJV91`) quota counted a sell of FAKFUN it bought 9 blocks earlier (78.86M bought for 20,000 sats at block 9,710,831, sold for 19,559) | `mxr0tklk` | `scripts/resolve-buys.mjs` lists paid buys by sellers after the drain; `gen-token.mjs` nets each buy against the same wallet's LATER sells only. rafico.btc: 125.29M for 671,150 sats -> 46.43M for 651,150 sats. chavita.btc (`SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22`) keeps 0.60M for 6,881 sats: its sell came before its buys. |
+| 6 | The white-hat bots were reissued 1:1 (white-hat.id 4.13M, white-hat.btc 3.56M) though they held 0 before the drain and bought nearly all of it cheaply after | `mxqxkzwu`, `mxr8skra`, `mxr0tklk` | The 3 bots get nothing. The 0.40M of chavita.btc's own pre-drain FAKFUN it sent white-hat.id (block 9,650,742) is reissued to chavita.btc. Holders 278.48M -> 271.18M; 22 of the 27 sellers fit if the largest come first. Amounts from the reports' traces (Hiro times out on the bots' history). |
 
 ## Open (next, one at a time)
 
 | Issue | First reported |
 |---|---|
-| `SP1JAG6…` quota 78.86M FAKFUN for 19,559 sats: bought at block 9,710,831 and sold 9 blocks later | `mxr0tklk` |
-| `SMAQBT70…` removed its Charisma LP (2,655,142 sats + 62.46M FAKFUN) 62 blocks before the sell its quota is built on | `mxrgx7hn` |
 | Single-sided `deposit-sbtc-for-lp` has no price bound (spot quote passed as its own max) | `mxqtgbit` |
 | Pool seed under `MIN_SEED` (10,000 sats) blocks the deploy | `mxqtfz6q` |
 | To check: ~50k FAKFUN minted to contracts that cannot move it (game-wager-v1, bob-bonus-faktory) | `mxqto0gq`, `mxqtq7qs` |
 
 ## Not valid
+- `mxrgx7hn` (`SMAQBT70FCQQQZ56DJW0YKDY5SXPSN1KD8DJ8WPP` keeps the 2,655,142 sats it took out as LP before selling):
+  those sats were its own; the quota prices only the FAKFUN it sold. LPs who left early also left less to drain.
 
 - `mxs42k8d` (Charisma LP credits use the wrong divisor): the credits match `LP × pool FAKFUN / LP supply` with
   LP supply 20,761,249.

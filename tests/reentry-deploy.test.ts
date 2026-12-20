@@ -18,6 +18,7 @@ const REF_FAKFUN = 34377316548982242n;
 const v7 = { clarityVersion: 7 as const };
 
 const real = fs.readFileSync("contracts/fakfun-reentry-faktory.clar", "utf8");
+const HOLDERS = BigInt(real.match(/define-constant HOLDERS u(\d+)/)![1]);
 const quotas = [...real.matchAll(/who: '(\S+), fakfun: u(\d+), sats: u(\d+)/g)]
   .map((m) => ({ who: m[1], fakfun: BigInt(m[2]), sats: BigInt(m[3]) }));
 
@@ -56,12 +57,12 @@ function run(n: number) {
 
   const sats = paying.reduce((s, q) => s + q.sats, 0n) + RESCUE;
   const bought = paying.reduce((s, q) => s + q.fakfun, 0n);
-  return { paying, sats, rest: MAX - 27848022615559933n - bought, atPreHack: (sats * REF_FAKFUN) / REF_SATS, reentry };
+  return { paying, sats, rest: MAX - HOLDERS - bought, atPreHack: (sats * REF_FAKFUN) / REF_SATS, reentry };
 }
 
 describe("token deploy after the re-entry", () => {
-  // sellers who get in, in list order (largest first; the 9th, SP1BP036…, is the first refused)
-  const PAID: Record<number, number> = { 0: 0, 8: 8, 12: 8, 27: 12 };
+  // sellers who get in, in list order (largest first; the 17th, SP3X75QCH10WGBECRBZR61NSKXV0VGZKPM29HH4NX, is the first refused)
+  const PAID: Record<number, number> = { 0: 0, 8: 8, 12: 12, 27: 22 };
   for (const n of [0, 8, 12, 27]) {
     it(`goes through at the pre-hack price when the ${n} largest sellers try to pay`, () => {
       const r = run(n);
