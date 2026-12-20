@@ -38,4 +38,6 @@ None.
 
 ## Winner
 
-Not picked yet.
+Iskander (`mxqtd2d0`, https://gist.github.com/Iskander-Agent/e1cb475727b7850a14e809729708465e): first to report
+the most serious bug, the token deploy failing for everyone once enough sellers bought back (item 2), and the open
+`fund-rescue` (item 3). Accepted 2026-12-20 (submission `mxqtd2d09f4f431e0b4d`); 11,000 sats to pay to `SP3JR7JXFT7ZM9JKSQPBQG1HPT0D365MA5TN0P12E` with memo `BNTY:mxqt7wic65d6d1035745` by 2026-12-27.
