@@ -6,12 +6,13 @@ Data and scripts for reissuing FAKFUN after the `sbtc-fakfun-amm-lp-v1` drain (f
 The plan (new FAKFUN: same name, symbol, decimals and 1,000M supply, all minted at deploy, in this order):
 1. **Re-entry first** (`fakfun-reentry-faktory`, deployed before the token): for **10 days**, everyone who sold
    after the drain started (27 sellers, same deal for all, Rapha's wallets included) may buy back, once, exactly the
-   FAKFUN they sold for exactly what they received: sats, or STX for sells that went to the Bitflow STX pool. The
-   white hats pay in the sats they recovered, net of their gas. After the deadline the STX is swapped to sats through
-   the Jing router. The contract only holds sats; nothing is minted yet. If the rest never happens, everyone is
+   FAKFUN they sold for exactly what they received, in sats (the 3 sells into the Bitflow STX pool: their STX at 386
+   sats per STX, Kraken 2026-12-16, fixed in the quota). The white hats (3 fixed wallets, nobody else can call
+   `fund-rescue`, at most 2,383,172 sats) pay in every sat they recovered; they pay their own gas. The contract only
+   holds sats; nothing is minted yet. If the rest never happens, everyone is
    refunded in sats.
 2. **Token deploy** (1,000M), three mints: **holders** 1:1 (hackers and pools excluded, LP holders and presale seat
-   owners credited; current run: 257 holders, 278.48M), **re-entry**: each seller who paid gets the FAKFUN they sold
+   owners credited; 257 holders, 278.48M), **re-entry**: each seller who paid gets the FAKFUN they sold
    (only known after the deadline), and **the rest** to the owner.
 3. **Pool v3**: the owner takes every sat from the re-entry contract (`release-to-pool`) and seeds the faktory-pool-v3
    FAKFUN pool with them and the FAKFUN that pairs with them at the **pre-hack price** (below); the LP goes to the
@@ -28,8 +29,9 @@ The plan (new FAKFUN: same name, symbol, decimals and 1,000M supply, all minted 
 
 Everything below is reproducible from chain data with the scripts in this repo. Units: FAKFUN has 8 decimals,
 so 1 FAKFUN = 100,000,000 units and the supply is 1,000M FAKFUN = 100,000,000,000,000,000 units.
-Draft numbers are from the run at Stacks block **9,739,963** (`snapshot/fakfun-holders.json` meta); the final
-snapshot is retaken right before deploy and every number is regenerated.
+The snapshot is **final**: Stacks block **9,739,963** (`snapshot/fakfun-holders.json` meta). It is not retaken before
+deploy. Old FAKFUN bought or received after that block gets nothing; whoever held it at that block gets the new FAKFUN,
+even if they moved or sold it since.
 
 ### Decisions (who gets what, and why)
 
@@ -106,8 +108,8 @@ How the list is built:
 2. `scripts/resolve-sells.mjs` reads each tx from chain: the seller is the tx `sender_address`; amounts are
    the seller's own net FAKFUN out and net sBTC / STX in, from the tx's asset events (`snapshot/sells-resolved.json`).
 3. `scripts/gen-token.mjs` sums them per seller (`snapshot/reentry.json`); `scripts/gen-reentry.mjs` writes them
-   as the quotas of `contracts/fakfun-reentry-faktory.clar`. A seller paid in STX (sells routed to the Bitflow STX
-   pool) buys back in STX; otherwise in sats.
+   as the quotas of `contracts/fakfun-reentry-faktory.clar`. Everyone buys back in sats: a seller paid in STX (sells
+   routed to the Bitflow STX pool) pays their STX at 386 sats per STX, so no STX swap is needed.
 
 Result: **27 sellers, up to 57,464,814,856,315,253 units (574.65M)**. Nothing is reserved: the token mints a
 seller's FAKFUN at deploy only if `fakfun-reentry-faktory` marks them paid.
@@ -115,14 +117,14 @@ Known gap: the backend index can miss blocks, so the list still needs a full cro
 
 ### 4. The 1,000M split
 
-`contracts/fakfun-faktory-v2.clar` is deployed after the re-entry closes and its STX is swapped, by the wallet that
+`contracts/fakfun-faktory-v2.clar` is deployed after the re-entry closes, by the wallet that
 owns `fakfun-reentry-faktory` and deploys `fakfun-faktory-pool-v3`. In that one deploy it:
 
 | Step | FAKFUN units | Known |
 |---|---|---|
-| mints **toHolders** (§1 + §2), then asserts the supply equals this total | 27,848,022,615,559,933 (278.48M) | now (retaken before deploy) |
+| mints **toHolders** (§1 + §2), then asserts the supply equals this total | 27,848,022,615,559,933 (278.48M) | now (final, block 9,739,963) |
 | reads `get-quota` for each of the 27 sellers and mints **toReentry** to those marked paid; asserts it equals the re-entry contract's `fakfun-bought` | 0 to 574.65M | after the deadline |
-| calls `release-to-pool`: every sat in the re-entry contract goes to the deployer; **toPoolv3** = `fakfun-for-sats(poolSats)` | pre-hack price | after the swap |
+| calls `release-to-pool`: every sat in the re-entry contract goes straight to the pool; **toPoolv3** = `fakfun-for-sats(poolSats)`, never more than what is left | pre-hack price | after the swap |
 | mints **the rest** to the deployer, asserts supply = 1,000M | 1,000M − the above | at deploy |
 
 The deployer then seeds faktory-pool-v3 with `poolSats` and `toPoolv3` FAKFUN (its LP goes to the burn address)
@@ -131,21 +133,28 @@ deploy `print`. The token has no mint function: nothing else can ever be minted.
 Charisma pool's FAKFUN owned by its burnt LP, the bridge's 0.886M and the hackers' dust) and what nobody buys back
 ends up in the pool and the single-sided contract.
 
+**First come, first served.** Each seller who pays back takes their FAKFUN and, through their sats, the FAKFUN those sats
+pair with in the pool: all 27 together would need about 1,091M. So `reenter` refuses (`u412`) a seller who no longer fits
+under the 1,000M with the holders, the sellers already in, and the full white-hat rescue. The pool then always opens at
+exactly the pre-hack price. If the largest sellers come first, 12 of the 27 get in.
+
 ### 5. Pool seed (sBTC side)
 
 The new faktory-pool-v3 FAKFUN pool is seeded with the deployer's FAKFUN (§4) and the sBTC the white hats recovered
-from the drained Charisma pool, **net of the STX gas they paid** (same rule as the B vote). The token's deploy
+from the drained Charisma pool: **every sat**. The white hats paid the STX gas out of their own pocket, none of it
+taken from the pool or from holders (same rule as the B vote). The token's deploy
 `print` records these numbers (`poolSeed`); the pool itself is funded by a separate tx after deploy.
 
 | White-hat wallet (FAKFUN pool) | Loops | sBTC recovered | Gas |
 |---|---|---|---|
-| `SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E` (white-hat.id) | 2,776 | ≈ 1,403,217 sats | 1,214.1 STX |
-| `SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2` (white-hat.btc) | 1,559 | ≈ 803,478 sats | 390.0 STX |
-| **Total** | **4,335** | **2,206,695 sats** | **1,604.1 STX** |
+| `SP22A5S8P4F56H6ND2XZDSYTJ3VWXP8BERX2CGG2E` (white-hat.id) | 2,776 | 1,483,328 sats | 1,214.1 STX |
+| `SP22PWGQRHTTYS3V22EP2FZ98NNN4R5JTK0NW82F2` (white-hat.btc) | 1,559 | 899,588 sats | 390.0 STX |
+| **Total** | **4,335** | **2,382,916 sats** | **1,604.1 STX** |
 
-Gas at 386 sats per STX (Kraken 2026-12-16, the B vote's rate) = 619,183 sats, so **1,587,512 sats** go into the
-pool. Source: https://fak.fun/post-mortem ("≈": both wallets also looped the B pool, so the split between the two
-pools is estimated from sampled per-loop yield).
+All **2,382,916 sats** go into the pool; the 1,604.1 STX of gas (619,182 sats at 386 sats per STX) is the white
+hats' cost. Both wallets also looped the B pool: the split is measured, not estimated. Each wallet's sBTC was read
+on chain at the edges of its B-only loop stretches, and every other gain is FAKFUN (B vote bounty triage,
+github.com/Rapha-btc/b-blocks-vote, README-audit-bounty-mxqjnwp5.md, finding 1). It was 2,206,695 before that check.
 
 ### Pre-hack price (the price the new pool starts at)
 
@@ -178,7 +187,7 @@ stays in the pool for good.
 npm i
 npx vitest run                     # simnet: token deploy opens the pool + single-sided; single-sided deposit/lock/withdraw
 node scripts/pre-seats.mjs         # unclaimed presale seats
-node scripts/snapshot.mjs          # holders + LP and presale credits at the current tip
+node scripts/snapshot.mjs          # holders + LP and presale credits at the current tip (to check only: do not commit, the snapshot is final)
 node scripts/resolve-sells.mjs     # sellers after the drain, from chain
 node scripts/gen-token.mjs         # contracts/fakfun-faktory-v2.clar + snapshot/reentry.json
 node scripts/export-accounts.mjs   # snapshot/accounts.json
@@ -186,7 +195,8 @@ curl -s https://fak.fun/fakfun-reissue/accounts.json | cmp - snapshot/accounts.j
 clarinet check
 ```
 
-A rerun at a later block gives slightly different balances (trading continues); the rules are what to check.
+The snapshot is final at block 9,739,963. A rerun reads the current tip, so its balances differ slightly (the old token
+still trades); use it to check the rules, not to replace the numbers.
 Things worth checking: a hacker or pool that slipped through, an LP holder missed or miscredited, a sell missing
 from `db-sells.json` (compare with the chain events of the old token after block 9,642,398), a wrong seller or
 amount in `sells-resolved.json`, and that the generated token mints exactly these lines.
@@ -197,14 +207,14 @@ The page: https://fak.fun/m/fakfun-reissue. Post-mortem: https://fak.fun/post-mo
 
 | Path | What |
 |---|---|
-| `scripts/snapshot.mjs` | Holders now (Hiro holders API) + LP and presale credits |
+| `scripts/snapshot.mjs` | Holders at the tip when run (Hiro holders API) + LP and presale credits; the committed output is final (block 9,739,963) |
 | `scripts/pre-seats.mjs` | Unclaimed presale seats in `fakfun-pre-faktory` (run before `snapshot.mjs`) |
 | `scripts/snapshot-predrain.mjs` | Holders at block 9,642,397 (`/balances?until_block=`) + LP credits |
 | `scripts/resolve-sells.mjs` | Every sell after the drain started, resolved to the real seller (tx sender, not the router) with its net FAKFUN out and sats / STX in |
 | `scripts/gen-token.mjs` | Generates `contracts/fakfun-faktory-v2.clar` from the template + `snapshot/reentry.json` |
 | `scripts/gen-reentry.mjs` | Generates `contracts/fakfun-reentry-faktory.clar` (quotas) and its clarinet-check copy |
 | `contracts/fakfun-faktory-pool-v3.clar` | The FAKFUN instance of faktory-pool-v3 (same code as the audited template) |
-| `contracts/deps/` | clarinet check only: `jing-router-stub.clar` (Clarinet cannot load the real Jing router) and the re-entry copy that calls it |
+| `contracts/deps/` | clarinet check only: the re-entry copy with no entry window, so the token deploys in simnet |
 | `scripts/export-accounts.mjs` | Bundles the outputs into `snapshot/accounts.json`, the file the page serves |
 | `snapshot/` | Outputs |
 
